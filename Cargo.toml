@@ -1,7 +1,3 @@
-[workspace]
-members = ["syntax"]
-resolver = "3"
-
 [package]
 name = "spice-netlist-ls"
 version = "2026.8.0"
@@ -53,7 +49,7 @@ tap = "smprather/homebrew-spicefmt"
 bin-aliases = { spicefmt = [], spice-netlist-ls = [] }
 
 [dependencies]
-spice-netlist-syntax = { path = "syntax" }
+spice-netlist-syntax = "0.1.0"
 clap = { version = "4", features = ["derive"] }
 thiserror = "2"
 lsp-types = "0.97"
