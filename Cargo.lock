@@ -607,10 +607,15 @@ dependencies = [
  "lsp-types",
  "serde",
  "serde_json",
+ "spice-netlist-syntax",
  "tempfile",
  "thiserror",
  "toml",
 ]
+
+[[package]]
+name = "spice-netlist-syntax"
+version = "0.1.0"
 
 [[package]]
 name = "strsim"

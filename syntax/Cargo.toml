@@ -1,0 +1,8 @@
+[package]
+name = "spice-netlist-syntax"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "SPICE netlist syntax layer shared by spice-netlist-ls and open-eda-file-tools"
+
+[dependencies]

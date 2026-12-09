@@ -110,7 +110,10 @@ impl Instance<'_> {
 
 impl Param<'_> {
     pub fn into_owned(self) -> Param<'static> {
-        Param { key: owned(self.key), value: owned(self.value) }
+        Param {
+            key: owned(self.key),
+            value: owned(self.value),
+        }
     }
 }
 

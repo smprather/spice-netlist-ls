@@ -143,7 +143,8 @@ pub fn segments(input: &str, fallback: DialectKind) -> Vec<Section<'_>> {
 
 /// Find which section a 0-based global `line` falls in, returning its index.
 pub fn section_index_at_line(secs: &[Section<'_>], line: usize) -> Option<usize> {
-    secs.iter().position(|s| line >= s.line_offset && line < s.line_end)
+    secs.iter()
+        .position(|s| line >= s.line_offset && line < s.line_end)
 }
 
 /// Parse a `simulator lang=VALUE` line. Returns the dialect for `spice` or
@@ -244,14 +245,20 @@ mod tests {
     fn spice_only_single_section() {
         let input = "simulator lang=spice\nR1 a b 1k\n";
         let s = secs(input);
-        assert_eq!(s, vec![(Some("simulator lang=spice"), DialectKind::Ngspice, 1, 2)]);
+        assert_eq!(
+            s,
+            vec![(Some("simulator lang=spice"), DialectKind::Ngspice, 1, 2)]
+        );
     }
 
     #[test]
     fn spectre_only_single_section() {
         let input = "simulator lang=spectre\nR1 (a b) resistor r=1k\n";
         let s = secs(input);
-        assert_eq!(s, vec![(Some("simulator lang=spectre"), DialectKind::Spectre, 1, 2)]);
+        assert_eq!(
+            s,
+            vec![(Some("simulator lang=spectre"), DialectKind::Spectre, 1, 2)]
+        );
     }
 
     #[test]

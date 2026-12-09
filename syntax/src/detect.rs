@@ -94,7 +94,12 @@ pub fn score_dialect(input: &str) -> DialectScores {
         // First-byte dispatch: the keyword probes below all match a known
         // leading byte, so a line starting with anything else (the vast
         // majority — device cards) skips every `starts_with_ci` call.
-        match code.as_bytes().first().copied().map(|b| b.to_ascii_lowercase()) {
+        match code
+            .as_bytes()
+            .first()
+            .copied()
+            .map(|b| b.to_ascii_lowercase())
+        {
             Some(b's') => {
                 if starts_with_ci(code, "simulator lang") {
                     s.spectre += DECISIVE;
@@ -360,7 +365,8 @@ M1 (d g 0 0) nch w=1u l=1u
 
     #[test]
     fn control_block_is_decisive_over_weak_majority() {
-        let deck = ".option post\n".repeat(20) + &".probe v(out)\n".repeat(20) + ".control\nrun\n.endc\n";
+        let deck =
+            ".option post\n".repeat(20) + &".probe v(out)\n".repeat(20) + ".control\nrun\n.endc\n";
         assert_eq!(detect_dialect(&deck), DialectKind::Ngspice);
     }
 

@@ -107,7 +107,10 @@ fn parse_str_impl<'a>(
 /// Span text borrows from `input`; only a line that actually absorbs a
 /// continuation is copied (the rare case), so large decks parse without a
 /// per-line `String` allocation.
-pub fn logical_line_spans<'a>(input: &'a str, dialect: &dyn Dialect) -> Vec<(usize, usize, Cow<'a, str>)> {
+pub fn logical_line_spans<'a>(
+    input: &'a str,
+    dialect: &dyn Dialect,
+) -> Vec<(usize, usize, Cow<'a, str>)> {
     let mut out: Vec<(usize, usize, Cow<'a, str>)> = Vec::new();
     let cont = dialect.continuation_char();
     for (lineno, raw) in input.lines().enumerate() {
@@ -169,7 +172,11 @@ pub fn subckt_ref_at_line(input: &str, line: usize, dialect: &dyn Dialect) -> Op
         .find(|(s, e, _)| line >= *s && line <= *e)?;
     match parse_logical_line(&text, dialect) {
         Stmt::Instance(inst)
-            if inst.name.chars().next().is_some_and(|c| c.eq_ignore_ascii_case(&'X')) =>
+            if inst
+                .name
+                .chars()
+                .next()
+                .is_some_and(|c| c.eq_ignore_ascii_case(&'X')) =>
         {
             inst.model_or_value.map(|c| c.into_owned())
         }
@@ -187,7 +194,10 @@ pub fn include_paths(input: &str, dialect: &dyn Dialect) -> Vec<String> {
         let Some(rest) = trimmed.strip_prefix(dialect.directive_prefix()) else {
             continue;
         };
-        let word = rest.split(|c: char| !c.is_ascii_alphanumeric()).next().unwrap_or("");
+        let word = rest
+            .split(|c: char| !c.is_ascii_alphanumeric())
+            .next()
+            .unwrap_or("");
         if !(word.eq_ignore_ascii_case("include")
             || word.eq_ignore_ascii_case("inc")
             || word.eq_ignore_ascii_case("lib"))
@@ -214,7 +224,7 @@ pub fn include_paths(input: &str, dialect: &dyn Dialect) -> Vec<String> {
 /// count) and `.include`/`.inc`/`.lib` paths, fully parsing only candidate
 /// lines. Cheaper than `subckt_definitions` + `include_paths` when both are
 /// needed (the linter's include walk).
-pub(crate) fn scan_subckt_defs_and_includes(
+pub fn scan_subckt_defs_and_includes(
     input: &str,
     dialect: &dyn Dialect,
 ) -> (Vec<(String, usize)>, Vec<String>) {
@@ -225,7 +235,10 @@ pub(crate) fn scan_subckt_defs_and_includes(
         let Some(rest) = trimmed.strip_prefix(dialect.directive_prefix()) else {
             continue;
         };
-        let word = rest.split(|c: char| !c.is_ascii_alphanumeric()).next().unwrap_or("");
+        let word = rest
+            .split(|c: char| !c.is_ascii_alphanumeric())
+            .next()
+            .unwrap_or("");
         let is_subckt = word.eq_ignore_ascii_case("subckt");
         let is_include = word.eq_ignore_ascii_case("include")
             || word.eq_ignore_ascii_case("inc")
@@ -284,7 +297,10 @@ pub fn parse_logical_line<'a>(line: &'a str, dialect: &dyn Dialect) -> Stmt<'a> 
             return parse_subckt(code_trim, inline_comment);
         }
         if starts_with_ci(code_trim, ".ends") {
-            let args = tokenize(&code_trim[5..]).into_iter().map(Cow::Borrowed).collect();
+            let args = tokenize(&code_trim[5..])
+                .into_iter()
+                .map(Cow::Borrowed)
+                .collect();
             return Stmt::Directive(Directive {
                 name: Cow::Borrowed("ends"),
                 args,
@@ -299,7 +315,7 @@ pub fn parse_logical_line<'a>(line: &'a str, dialect: &dyn Dialect) -> Stmt<'a> 
 }
 
 /// Byte offset where the inline comment starts, if the line has one.
-pub(crate) fn inline_comment_start(line: &str, dialect: &dyn Dialect) -> Option<usize> {
+pub fn inline_comment_start(line: &str, dialect: &dyn Dialect) -> Option<usize> {
     let delim = dialect.inline_comment_delim()?;
     // SIMD fast reject: a line without the delimiter byte can never match
     // (`str::contains(char)` lowers to memchr).
@@ -411,7 +427,11 @@ fn parse_instance<'a>(line: &'a str, inline_comment: Option<Cow<'a, str>>) -> St
         return Stmt::Blank;
     }
     let name = tokens[0];
-    let etype = name.chars().next().map(|c| c.to_ascii_uppercase()).unwrap_or(' ');
+    let etype = name
+        .chars()
+        .next()
+        .map(|c| c.to_ascii_uppercase())
+        .unwrap_or(' ');
     let rest = &tokens[1..];
 
     if matches!(etype, 'R' | 'C' | 'L') && rest.len() >= 2 {
@@ -540,7 +560,8 @@ fn parse_tail_params<'a>(tail: &[&'a str], etype: &str) -> (Option<Cow<'a, str>>
     }
     let has_eq = tail.iter().any(|t| *t == "=" || t.contains('='));
     if has_eq {
-        let is_first_val = !tail[0].contains('=') && tail[0] != "=" && !(tail.len() > 1 && tail[1] == "=");
+        let is_first_val =
+            !tail[0].contains('=') && tail[0] != "=" && !(tail.len() > 1 && tail[1] == "=");
         if is_first_val {
             let first = tail[0];
             if first.eq_ignore_ascii_case(etype) && tail.len() > 1 {
@@ -587,7 +608,10 @@ fn split_args_params<'a>(tokens: Vec<&'a str>) -> (Vec<Cow<'a, str>>, Vec<Param<
                 if i + 1 < tokens.len() && tokens[i + 1] != "=" {
                     i += 1;
                     let value = tokens[i].trim();
-                    params.push(Param { key: prev, value: Cow::Borrowed(value) });
+                    params.push(Param {
+                        key: prev,
+                        value: Cow::Borrowed(value),
+                    });
                 } else {
                     params.push(Param {
                         key: prev,
@@ -602,23 +626,37 @@ fn split_args_params<'a>(tokens: Vec<&'a str>) -> (Vec<Cow<'a, str>>, Vec<Param<
             let (k, v) = tok.split_once('=').unwrap();
             let key = k.trim();
             let mut value = v.trim();
-            if value.is_empty() && i + 1 < tokens.len() && tokens[i + 1] != "=" && !tokens[i + 1].contains('=') {
+            if value.is_empty()
+                && i + 1 < tokens.len()
+                && tokens[i + 1] != "="
+                && !tokens[i + 1].contains('=')
+            {
                 i += 1;
                 value = tokens[i].trim();
             }
             if key.is_empty() {
                 if let Some(prev) = args.pop() {
-                    params.push(Param { key: prev, value: Cow::Borrowed(value) });
+                    params.push(Param {
+                        key: prev,
+                        value: Cow::Borrowed(value),
+                    });
                 }
             } else {
-                params.push(Param { key: Cow::Borrowed(key), value: Cow::Borrowed(value) });
+                params.push(Param {
+                    key: Cow::Borrowed(key),
+                    value: Cow::Borrowed(value),
+                });
             }
             i += 1;
             continue;
         }
         if !params.is_empty() {
             if i + 1 < tokens.len() && tokens[i + 1] == "=" {
-                let val = if i + 2 < tokens.len() { tokens[i + 2] } else { "" };
+                let val = if i + 2 < tokens.len() {
+                    tokens[i + 2]
+                } else {
+                    ""
+                };
                 params.push(Param {
                     key: Cow::Borrowed(tok),
                     value: Cow::Borrowed(val.trim()),
@@ -639,7 +677,11 @@ fn split_args_params<'a>(tokens: Vec<&'a str>) -> (Vec<Cow<'a, str>>, Vec<Param<
             continue;
         }
         if i + 1 < tokens.len() && tokens[i + 1] == "=" {
-            let val = if i + 2 < tokens.len() { tokens[i + 2] } else { "" };
+            let val = if i + 2 < tokens.len() {
+                tokens[i + 2]
+            } else {
+                ""
+            };
             params.push(Param {
                 key: Cow::Borrowed(tok),
                 value: Cow::Borrowed(val.trim()),
@@ -655,7 +697,7 @@ fn split_args_params<'a>(tokens: Vec<&'a str>) -> (Vec<Cow<'a, str>>, Vec<Param<
 
 /// Whitespace-split tokens as borrowed slices; quoted spans keep whitespace
 /// and their surrounding quotes intact. No per-token allocation.
-pub(crate) fn tokenize(s: &str) -> Vec<&str> {
+pub fn tokenize(s: &str) -> Vec<&str> {
     // Fast path: ASCII-only, quote-free lines need no quote tracking —
     // `split_ascii_whitespace` is exact there (Unicode whitespace and quotes
     // are both non-ASCII-or-quote, so the checks are exhaustive).
@@ -687,7 +729,7 @@ pub(crate) fn tokenize(s: &str) -> Vec<&str> {
     out
 }
 
-pub(crate) fn element_node_count(etype: char) -> Option<usize> {
+pub fn element_node_count(etype: char) -> Option<usize> {
     match etype {
         'M' => Some(4),
         'Q' => Some(3),
@@ -711,7 +753,7 @@ pub(crate) fn element_node_count(etype: char) -> Option<usize> {
     }
 }
 
-pub(crate) fn find_param_start(tokens: &[&str]) -> Option<usize> {
+pub fn find_param_start(tokens: &[&str]) -> Option<usize> {
     for i in 0..tokens.len() {
         let tok = tokens[i];
         if tok.contains('=') && tok != "=" {
@@ -730,8 +772,8 @@ pub(crate) fn find_param_start(tokens: &[&str]) -> Option<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::dialect::get_dialect;
     use crate::dialect::DialectKind;
+    use crate::dialect::get_dialect;
 
     fn hspice() -> std::sync::Arc<dyn Dialect> {
         get_dialect(DialectKind::Hspice)
@@ -741,10 +783,7 @@ mod tests {
     fn finds_subckt_definitions_with_spans() {
         let input = "* title\n.subckt inv a b\n+ w=1u\n.ends\nX1 a b inv\n.subckt buf o i\n.ends\n";
         let defs = subckt_definitions(input, hspice().as_ref());
-        assert_eq!(
-            defs,
-            vec![("inv".to_string(), 1), ("buf".to_string(), 5)]
-        );
+        assert_eq!(defs, vec![("inv".to_string(), 1), ("buf".to_string(), 5)]);
     }
 
     #[test]
