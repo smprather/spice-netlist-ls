@@ -31,6 +31,11 @@ pub struct Directive<'a> {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Instance<'a> {
     pub name: Cow<'a, str>,
+    /// Every token after the instance name and before the first
+    /// `name=value` parameter, in order. Unlike `nodes`/`model_or_value`
+    /// (formatter-oriented heuristics), this keeps the full card: a
+    /// five-terminal MOS keeps all five nodes plus its model.
+    pub positional: Vec<Cow<'a, str>>,
     pub nodes: Vec<Cow<'a, str>>,
     pub model_or_value: Option<Cow<'a, str>>,
     pub params: Vec<Param<'a>>,
@@ -100,6 +105,7 @@ impl Instance<'_> {
     pub fn into_owned(self) -> Instance<'static> {
         Instance {
             name: owned(self.name),
+            positional: self.positional.into_iter().map(owned).collect(),
             nodes: self.nodes.into_iter().map(owned).collect(),
             model_or_value: self.model_or_value.map(owned),
             params: self.params.into_iter().map(Param::into_owned).collect(),

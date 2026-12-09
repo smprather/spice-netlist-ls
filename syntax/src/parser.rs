@@ -433,6 +433,11 @@ fn parse_instance<'a>(line: &'a str, inline_comment: Option<Cow<'a, str>>) -> St
         .map(|c| c.to_ascii_uppercase())
         .unwrap_or(' ');
     let rest = &tokens[1..];
+    let param_start = find_param_start(rest).unwrap_or(rest.len());
+    let positional: Vec<Cow<'a, str>> = rest[..param_start]
+        .iter()
+        .map(|&token| Cow::Borrowed(token))
+        .collect();
 
     if matches!(etype, 'R' | 'C' | 'L') && rest.len() >= 2 {
         let nodes = vec![Cow::Borrowed(rest[0]), Cow::Borrowed(rest[1])];
@@ -448,6 +453,7 @@ fn parse_instance<'a>(line: &'a str, inline_comment: Option<Cow<'a, str>>) -> St
         let (model_or_value, params) = parse_tail_params(tail, etype_str);
         return Stmt::Instance(Instance {
             name: Cow::Borrowed(name),
+            positional,
             nodes,
             model_or_value,
             params,
@@ -473,6 +479,7 @@ fn parse_instance<'a>(line: &'a str, inline_comment: Option<Cow<'a, str>>) -> St
         let (_, params) = split_args_params(param_part.to_vec());
         return Stmt::Instance(Instance {
             name: Cow::Borrowed(name),
+            positional,
             nodes,
             model_or_value: model,
             params,
@@ -483,6 +490,7 @@ fn parse_instance<'a>(line: &'a str, inline_comment: Option<Cow<'a, str>>) -> St
     if name.starts_with('.') {
         return Stmt::Instance(Instance {
             name: Cow::Borrowed(name),
+            positional,
             nodes: Vec::new(),
             model_or_value: None,
             params: Vec::new(),
@@ -536,6 +544,7 @@ fn parse_instance<'a>(line: &'a str, inline_comment: Option<Cow<'a, str>>) -> St
 
     Stmt::Instance(Instance {
         name: Cow::Borrowed(name),
+        positional,
         nodes,
         model_or_value,
         params,
@@ -865,5 +874,29 @@ X1 a b inv\n\
         let spans = logical_line_spans(input, hspice().as_ref());
         assert_eq!(spans.len(), 1);
         assert!(spans[0].2.contains("ad=0.5p"));
+    }
+
+    #[test]
+    fn keeps_full_positional_tokens_for_a_five_terminal_mos() {
+        let input = "M1 d g s b t nch w=1u\n";
+        let file = parse_str(input, hspice());
+        let Stmt::Instance(inst) = &file.stmts[0] else {
+            panic!("expected an instance");
+        };
+        assert_eq!(
+            inst.positional
+                .iter()
+                .map(|token| token.as_ref())
+                .collect::<Vec<_>>(),
+            ["d", "g", "s", "b", "t", "nch"]
+        );
+        assert_eq!(
+            inst.nodes
+                .iter()
+                .map(|token| token.as_ref())
+                .collect::<Vec<_>>(),
+            ["d", "g", "s", "b"]
+        );
+        assert_eq!(inst.model_or_value.as_deref(), Some("t"));
     }
 }
